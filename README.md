@@ -2,7 +2,28 @@
 
 Teach a small open model to call functions correctly using GRPO, with a reward computed by code.
 
-Status: two experiments finished. SFT clearly beats GRPO on this reward and this data. See Results below.
+## Summary
+
+**Question.** Can GRPO with a rule-based, graded reward improve a 1.5B model's function calling on tools it never saw in training?
+
+**Answer, on this setup: no, and plain SFT does better.** Qwen2.5-1.5B-Instruct with LoRA, trained on 768 to 937 Hermes function-calling examples, scored on 152 held-out examples with unseen tool names.
+
+| Run | Mean reward | Exact match |
+| --- | --- | --- |
+| Untrained | 0.728 | 46.1% |
+| GRPO | 0.735 | 47.4% |
+| GRPO + hint (train and eval) | 0.740 | 46.7% |
+| SFT | 0.802 | 57.9% |
+
+- GRPO alone did not measurably change the model (+0.007, 95% interval -0.005 to +0.019).
+- SFT beat GRPO + hint by +0.062 (interval +0.027 to +0.099), on the same examples.
+- Most baseline failures come from the dataset's convention that only calls that can be made right now are labelled. The prompt never states it. A one-sentence hint recovers part of the gap but adds nothing once SFT is used.
+
+**What this does not show.** Only that a straightforward reward and a modest compute budget did not make GRPO beat SFT here. One run per condition, 152 test examples, one dataset. Full tables, intervals and limits are under Results.
+
+**Not done.** The BFCL baseline in the plan was not run.
+
+**Reproduce.** See "Running on a Slurm cluster". Every run's config is in `configs/`, and raw scores are in `results/`.
 
 ## Question
 
