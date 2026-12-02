@@ -5,6 +5,9 @@
 # The SFT baseline uses the same script: MODULE=toolcall_grpo.train_sft RUN_NAME=sft_1p5b sbatch --export=ALL code/scripts/train.slurm configs/sft/sft_1p5b.yaml
 # A short probe of a real config, in its own output directory so it cannot be mistaken for the real run:
 #   cd $BASE && RUN_NAME=probe sbatch --export=ALL --time=00:30:00 code/scripts/train.slurm configs/grpo_1p5b.yaml --max-steps 20
+# Another seed of a finished run, in its own directory (the data split keeps its own seed, so every seed is scored on the same test set):
+#   cd $BASE && RUN_NAME=grpo_hint_s1 sbatch --export=ALL code/scripts/train.slurm configs/grpo_hint.yaml --seed 1
+#   cd $BASE && MODULE=toolcall_grpo.train_sft RUN_NAME=sft_s1 sbatch --export=ALL code/scripts/train.slurm configs/sft/sft_1p5b.yaml --seed 1
 #SBATCH --job-name=tc-train
 #SBATCH --partition=desktop
 #SBATCH --qos=desktopq

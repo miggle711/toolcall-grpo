@@ -31,6 +31,14 @@ def build_configs(cfg: dict, output_dir: Path):
     )
 
 
+def apply_overrides(cfg: dict, section: str, max_steps: int | None = None, seed: int | None = None) -> None:
+    """Command line overrides on a config's trainer section ("grpo" or "sft"). Shared with train_sft."""
+    if max_steps is not None:
+        cfg[section]["max_steps"] = max_steps
+    if seed is not None:
+        cfg[section]["seed"] = seed
+
+
 def silence_completion_table() -> None:
     # The console table prints every full prompt (about 700 tokens of tool schemas) for each logged
     # step. The same completions are still saved as parquet files in the output directory.
@@ -57,6 +65,7 @@ def main() -> None:
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--max-steps", type=int, default=None, help="override grpo.max_steps, for short probe runs")
+    ap.add_argument("--seed", type=int, default=None, help="override grpo.seed, to repeat a run with another seed")
     args = ap.parse_args()
 
     from datasets import Dataset
@@ -66,8 +75,7 @@ def main() -> None:
     from toolcall_grpo.reward import call_reward, format_reward
 
     cfg = yaml.safe_load(open(args.config))
-    if args.max_steps is not None:
-        cfg["grpo"]["max_steps"] = args.max_steps
+    apply_overrides(cfg, "grpo", args.max_steps, args.seed)
     if not cfg.get("print_completions", True):
         silence_completion_table()
     out = Path(args.output_dir)
