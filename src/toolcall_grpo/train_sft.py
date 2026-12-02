@@ -37,6 +37,7 @@ def main() -> None:
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--max-steps", type=int, default=None, help="override sft.max_steps, for short probe runs")
+    ap.add_argument("--seed", type=int, default=None, help="override sft.seed, to repeat a run with another seed")
     args = ap.parse_args()
 
     from datasets import Dataset
@@ -44,11 +45,10 @@ def main() -> None:
     from transformers.trainer_utils import get_last_checkpoint
     from trl import SFTConfig, SFTTrainer
 
-    from toolcall_grpo.train import report_peak_gpu_memory
+    from toolcall_grpo.train import apply_overrides, report_peak_gpu_memory
 
     cfg = yaml.safe_load(open(args.config))
-    if args.max_steps is not None:
-        cfg["sft"]["max_steps"] = args.max_steps
+    apply_overrides(cfg, "sft", args.max_steps, args.seed)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     train = Dataset.from_list(
