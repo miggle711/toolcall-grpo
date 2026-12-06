@@ -6,20 +6,23 @@ Teach a small open model to call functions correctly using GRPO, with a reward c
 
 **Question.** Can GRPO with a rule-based, graded reward improve a 1.5B model's function calling on tools it never saw in training?
 
-**Answer, on this setup: no, and plain SFT does better.** Qwen2.5-1.5B-Instruct with LoRA, trained on 768 to 937 Hermes function-calling examples, scored on 152 held-out examples with unseen tool names.
+**Answer, on this setup: no. SFT scored higher than GRPO in all three seeds, but the gap was clearly separated from zero in only one of them.** Qwen2.5-1.5B-Instruct with LoRA, trained on 768 to 937 Hermes function-calling examples, scored on 152 held-out examples with unseen tool names.
 
 | Run | Mean reward | Exact match |
 | --- | --- | --- |
 | Untrained | 0.728 | 46.1% |
 | GRPO | 0.735 | 47.4% |
-| GRPO + hint (train and eval) | 0.740 | 46.7% |
-| SFT | 0.802 | 57.9% |
+| GRPO + hint (train and eval), mean of 3 seeds | 0.751 (0.740 to 0.760) | 47.6% |
+| SFT, mean of 3 seeds | 0.788 (0.772 to 0.802) | 56.6% |
+
+The untrained model and GRPO from the plain prompt are one run each. Ranges are the lowest and highest seed.
 
 - GRPO alone did not measurably change the model (+0.007, 95% interval -0.005 to +0.019).
-- SFT beat GRPO + hint by +0.062 (interval +0.027 to +0.099), on the same examples.
+- SFT scored higher than GRPO + hint on the same examples in all three seeds: +0.062 (95% interval +0.027 to +0.099), +0.019 (-0.016 to +0.054) and +0.030 (-0.005 to +0.064). Only the first interval excludes zero. The mean gap is about +0.037.
+- Seed to seed, SFT varied by 0.030 in mean reward, as much as the smaller gaps.
 - Most baseline failures come from the dataset's convention that only calls that can be made right now are labelled. The prompt never states it. A one-sentence hint recovers part of the gap but adds nothing once SFT is used.
 
-**What this does not show.** Only that a straightforward reward and a modest compute budget did not make GRPO beat SFT here. One run per condition, 152 test examples, one dataset. Full tables, intervals and limits are under Results.
+**What this does not show.** Only that a straightforward reward and a modest compute budget did not make GRPO beat SFT here. Three seeds for SFT and GRPO + hint, one run for the other two conditions, 152 test examples, one dataset. Full tables, intervals and limits are under Results.
 
 **Not done.** The BFCL baseline in the plan was not run.
 
@@ -125,7 +128,28 @@ SFT + hint vs SFT alone, test: +0.006, interval -0.023 to +0.035.
 
 Reading: SFT on the same 768 examples clearly beats both the untrained model and GRPO with the hint baked into training, by a margin experiment 1 never reached. Both intervals exclude zero by a comfortable margin. Adding the hint to SFT's own eval prompts does not reliably help or hurt: the test-set interval sits almost exactly on zero, and the validation interval goes the other way but also barely excludes it. Where experiment 1 struggled to find any trustworthy effect, this one gives a clear ranking: SFT beats GRPO + hint, which is about the same as GRPO alone and the untrained model. The hint itself is not doing real work once SFT is used.
 
+These intervals are for seed 0 only. The third experiment repeats both runs with two more seeds, and the gap is smaller there.
+
 ### Limits (second experiment)
 
-One training run per condition, as in experiment 1.
+One training run per condition (seed 0), as in experiment 1. The third experiment adds two seeds.
 This shows SFT beats this GRPO setup on this reward and this data. It does not show GRPO cannot ever help a 1.5B tool calling model, only that a straightforward reward and a modest compute budget did not make it beat plain SFT here.
+
+### Third experiment: two more seeds of SFT and GRPO + hint
+
+Same configs, data and test set as the second experiment. `--seed 1` and `--seed 2` were passed to both trainers (`configs/grpo_hint.yaml` and `configs/sft/sft_1p5b.yaml` are unchanged). Each run was scored with `python -m toolcall_grpo.evaluate`, GRPO with `--hint` and SFT without it, as in the second experiment. Raw scores and the comparisons are in `results/third_run/`.
+
+| Seed | GRPO + hint, reward | SFT, reward | SFT minus GRPO + hint (95% interval) | Exact match, GRPO + hint to SFT |
+| --- | --- | --- | --- | --- |
+| 0 | 0.740 | 0.802 | +0.062 (+0.027 to +0.099) | 46.7% to 57.9% |
+| 1 | 0.752 | 0.772 | +0.019 (-0.016 to +0.054) | 48.0% to 54.6% |
+| 2 | 0.760 | 0.789 | +0.030 (-0.005 to +0.064) | 48.0% to 57.2% |
+| Mean | 0.751 | 0.788 | about +0.037 | 47.6% to 56.6% |
+
+Reading: SFT is ahead in every seed on both mean reward and exact match, so the direction of the second experiment holds. The size does not: seed 0 gave the largest gap, and the intervals for seeds 1 and 2 include zero. The spread between seeds for SFT (0.772 to 0.802) is as large as the smaller gaps, so a single run could not separate them.
+
+### Limits (third experiment)
+
+- Three seeds, so the spread between seeds is only roughly known. Each interval above covers the test examples for one seed, not the variation between seeds.
+- Seed 0 was scored on an A40. Seeds 1 and 2 were scored on whichever GPU the scheduler gave, without checking the type, and generation may differ slightly between GPU types.
+- The training log prints the config file's seed, so the seed that was used is not visible in it. The override is applied where the trainers build their arguments (`tests/test_overrides.py`).

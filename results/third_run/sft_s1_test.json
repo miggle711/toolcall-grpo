@@ -1,0 +1,24 @@
+{
+  "n": 152,
+  "mean_reward": 0.7717452485380117,
+  "exact_match": 0.5460526315789473,
+  "well_formed": 0.9868421052631579,
+  "name_recall": 0.9298245614035088,
+  "by_number_of_gold_calls": {
+    "1 call": {
+      "n": 68,
+      "mean_reward": 0.7248039215686275
+    },
+    "2 calls": {
+      "n": 34,
+      "mean_reward": 0.7849509803921568
+    },
+    "3+ calls": {
+      "n": 50,
+      "mean_reward": 0.8266055555555556
+    }
+  },
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "adapter": "runs/sft_s1/final",
+  "hint": null
+}
