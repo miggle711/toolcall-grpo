@@ -1,0 +1,14 @@
+== SFT vs GRPO + hint, seed 1 (test)
+examples: 152
+mean reward: 0.752 -> 0.772
+mean change: +0.019  (95% bootstrap interval -0.016 to +0.054)
+exact match: 0.480 -> 0.546
+better 25, worse 13, same 114
+
+== SFT vs GRPO + hint, seed 2 (test)
+examples: 152
+mean reward: 0.760 -> 0.789
+mean change: +0.030  (95% bootstrap interval -0.005 to +0.064)
+exact match: 0.480 -> 0.572
+better 23, worse 12, same 117
+
